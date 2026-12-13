@@ -25,7 +25,7 @@ export class App {
   api=inject(Api);router=inject(Router);modules=signal<Module[]>([]);error=signal('');compact=window.innerWidth<1000;
   groups=['Clínica','Configuración'];
   companies=signal<any[]>([]);currentCompany='';
-  isPublic(){return this.router.url==='/'||/^\/(login|restablecer|recuperar|carga-radiografia)/.test(this.router.url);}
+  isPublic(){return this.router.url==='/'||/^\/(sitio|login|restablecer|recuperar|carga-radiografia)/.test(this.router.url);}
   constructor(){this.router.events.subscribe(e=>{if(e instanceof NavigationEnd&&!this.isPublic()&&!this.api.session())this.initialize();});}
   switchCompany(id:string){sessionStorage.setItem('clinica-company',String(id));window.location.reload();}
   roleLabel(){if(this.api.session()?.localAccess)return 'Acceso local';const roles=this.api.session()?.user.roles||[];if(roles.includes('Doctor'))return 'Odontólogo';if(roles.includes('Super Admin'))return 'Administrador';if(roles.includes('Receptionist'))return 'Recepcionista';return roles[0]||'Usuario';}

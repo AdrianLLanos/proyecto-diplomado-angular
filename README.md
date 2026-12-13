@@ -46,7 +46,7 @@ Aplicación independiente del proyecto PHP. La interfaz usa Angular 21 y Angular
 
 4. Edita `backend/.env` y completa `DATABASE_URL` con la URI que entrega **Connect** en el nuevo proyecto. Reemplaza la contraseña y codifica sus caracteres especiales para una URL. La URL y las claves solo pertenecen al backend.
 5. Ejecuta `npm run check:db` para verificar la conexión y las tablas.
-6. Ejecuta `npm run dev`. Abre **http://127.0.0.1:4200** para iniciar sesión y acceder al panel.
+6. Ejecuta `npm run dev`. Abre **http://127.0.0.1:4200** para ver la portada y **http://127.0.0.1:4200/login** para iniciar sesión y acceder al panel.
 
 No ejecutes `php artisan migrate` ni `php artisan db:seed` para esta versión. Los datos no se comparten con Laravel.
 
@@ -74,6 +74,8 @@ El selector del encabezado cambia entre las empresas vinculadas al usuario. La A
 - Adjuntos PDF, PNG, JPEG y WebP, con límite de 50 MB. Los archivos clínicos se descargan mediante la API autenticada. Solo las imágenes publicadas expresamente se sirven sin sesión.
 
 En los documentos, **Imprimir / guardar PDF** utiliza la impresión del navegador. Citas, horarios, antecedentes, recetas, departamentos, laboratorio, contabilidad, campañas y contenido público quedan fuera del alcance actual.
+
+La portada con imagen de `/sitio/home` se conserva como presentación estática de la clínica, con acceso al login. No consulta tablas de páginas públicas ni incorpora reservas o formularios de contacto.
 
 ## Recuperación de contraseña por correo
 

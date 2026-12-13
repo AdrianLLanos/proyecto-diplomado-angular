@@ -18,8 +18,9 @@ bootstrapApplication(App,{providers:[provideHttpClient(withInterceptors([authInt
   {path:'perfil',loadComponent:()=>import('./app/profile').then(m=>m.Profile)},
   {path:'configuracion',loadComponent:()=>import('./app/settings').then(m=>m.Settings)},
   {path:'roles',loadComponent:()=>import('./app/roles').then(m=>m.Roles)},
+  {path:'sitio/home',loadComponent:()=>import('./app/public-site').then(m=>m.PublicSite)},
   {path:'recuperar',loadComponent:()=>import('./app/password-reset').then(m=>m.PasswordReset)},
   {path:'restablecer',loadComponent:()=>import('./app/password-reset').then(m=>m.PasswordReset)},
-  {path:'',pathMatch:'full',redirectTo:'login'},
+  {path:'',pathMatch:'full',redirectTo:'sitio/home'},
   {path:'**',redirectTo:'dashboard'},
 ])]}).catch(console.error);
