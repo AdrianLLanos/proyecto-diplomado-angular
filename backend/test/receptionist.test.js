@@ -42,12 +42,5 @@ test('recepción asigna pacientes sin permisos de administración ni radiografí
   assert.equal((await auth(request(app).put('/api/records/pacientes/'+patient)).send({telefono:'70000000'})).status,200);
   const created=await auth(request(app).post('/api/records/pacientes')).send({nombre:'Paciente de recepción',correo:'nuevo.recepcion@example.test',estado:'1'});
   assert.equal(created.status,201,JSON.stringify(created.body));
-  const schedule=await request(app).post('/api/records/horarios').set('Authorization','Bearer '+admin).send({usuario_id:doctor,dia_semana:'Monday',hora_inicio:'09:00',hora_fin:'12:00',duracion_media_cita:30,tipo_turno:'Timestamp',estado:'1'});
-  assert.equal(schedule.status,201,JSON.stringify(schedule.body));
-  const appointment=await auth(request(app).post('/api/records/citas')).send({usuario_id:patient,medico_id:doctor,fecha_cita:'2030-01-07',hora_inicio:'09:00',hora_fin:'09:30'});
-  assert.equal(appointment.status,201,JSON.stringify(appointment.body));
-  const rescheduled=await auth(request(app).put('/api/records/citas/'+appointment.body.id)).send({usuario_id:patient,medico_id:doctor,fecha_cita:'2030-01-07',hora_inicio:'10:00',hora_fin:'10:30'});
-  assert.equal(rescheduled.status,200,JSON.stringify(rescheduled.body));
-  assert.equal((await auth(request(app).delete('/api/records/citas/'+appointment.body.id))).status,200);
  }finally{await f.pool.end();}
 });

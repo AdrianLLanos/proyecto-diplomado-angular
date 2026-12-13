@@ -13,7 +13,7 @@ export function registerFiles(app){
  const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:50*1024*1024,files:1}});
  app.post('/api/files',upload.single('file'),async(req,res)=>{
   if(!req.file)fail('Selecciona un archivo');const type=detectType(req.file.buffer);if(!type)fail('Solo se admiten PDF e imágenes PNG, JPEG o WebP');
-  const isPublic=req.body.publico==='true';if(isPublic&&!can(req.user,'paginas','update')&&!can(req.user,'aplicacion','update'))fail('No puedes publicar imágenes',403);
+  const isPublic=req.body.publico==='true';if(isPublic&&!can(req.user,'aplicacion','update'))fail('No puedes publicar imágenes',403);
   const id=crypto.randomUUID();await fs.mkdir(dir,{recursive:true});await fs.writeFile(path.join(dir,id),req.file.buffer,{flag:'wx'});
   try{await pool.query('INSERT INTO archivos(id,empresa_id,usuario_id,nombre,tipo,tamano,publico) VALUES($1,$2,$3,$4,$5,$6,$7)',[id,req.companyId,req.user.id,path.basename(req.file.originalname).slice(0,255),type,req.file.size,isPublic]);}catch(e){await fs.unlink(path.join(dir,id));throw e;}
   res.status(201).json({id,url:'/api/files/'+id,nombre:req.file.originalname,tipo:type});

@@ -9,7 +9,6 @@
         "test": "node --test test/*.test.js",
         "test:report": "node scripts/test-report.js",
         "check:db": "node scripts/check-db.js",
-        "worker": "node src/worker.js",
         "test:e2e": "playwright test",
         "db:migrate": "node scripts/migrate.js",
         "db:migrate:status": "node scripts/migrate.js --status",

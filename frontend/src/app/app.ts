@@ -8,11 +8,11 @@ import {Api,Module,Session,errorText} from './api';
   @if(isPublic()){<router-outlet/>} @else {
   <mat-sidenav-container class="app-shell">
     <mat-sidenav #nav [mode]="compact?'over':'side'" [opened]="!compact" class="sidebar">
-      <a routerLink="/dashboard" class="brand"><span class="brand-mark"><mat-icon>health_and_safety</mat-icon></span><span>Clínica Dental<small>Gestión integral</small></span></a>
+      <a routerLink="/dashboard" class="brand"><span class="brand-mark"><mat-icon>health_and_safety</mat-icon></span><span>Clínica Dental<small>Pacientes y radiografías</small></span></a>
       <div class="nav-section"><a routerLink="/dashboard" routerLinkActive="active" class="nav-item" (click)="compact&&nav.close()"><mat-icon>space_dashboard</mat-icon>Resumen</a></div>
       @if(api.can('radiografias')||api.can('asignaciones','manage')){<div class="nav-section"><a routerLink="/radiografias" routerLinkActive="active" class="nav-item"><mat-icon>medical_information</mat-icon>{{api.can('radiografias')?'Radiografías / CERPAX':'Asignar pacientes'}}</a></div>}
       @for(group of groups;track group){<div class="nav-section"><p>{{group}}</p>@for(m of modules();track m.key){@if(m.group===group){<a [routerLink]="['/modulos',m.key]" routerLinkActive="active" class="nav-item" (click)="compact&&nav.close()"><mat-icon>{{m.icon}}</mat-icon>{{m.label}}</a>}}</div>}
-      <div class="nav-section"><a routerLink="/perfil" routerLinkActive="active" class="nav-item"><mat-icon>person</mat-icon>Mi perfil</a>@if(api.can('ajustes')){<a routerLink="/configuracion" class="nav-item"><mat-icon>settings</mat-icon>Ajustes generales</a>}@if(api.can('roles')){<a routerLink="/roles" class="nav-item"><mat-icon>admin_panel_settings</mat-icon>Roles y permisos</a>}<a routerLink="/sitio/home" class="nav-item"><mat-icon>public</mat-icon>Ver sitio público</a></div>
+      <div class="nav-section"><a routerLink="/perfil" routerLinkActive="active" class="nav-item"><mat-icon>person</mat-icon>Mi perfil</a>@if(api.can('ajustes')){<a routerLink="/configuracion" class="nav-item"><mat-icon>settings</mat-icon>Ajustes generales</a>}@if(api.can('roles')){<a routerLink="/roles" class="nav-item"><mat-icon>admin_panel_settings</mat-icon>Roles y permisos</a>}</div>
       <div class="sidebar-foot"><span class="status-dot"></span>Espacio de la clínica</div>
     </mat-sidenav>
     <mat-sidenav-content>
@@ -23,9 +23,9 @@ import {Api,Module,Session,errorText} from './api';
 `})
 export class App {
   api=inject(Api);router=inject(Router);modules=signal<Module[]>([]);error=signal('');compact=window.innerWidth<1000;
-  groups=['Clínica','Comunicación','Configuración'];
+  groups=['Clínica','Configuración'];
   companies=signal<any[]>([]);currentCompany='';
-  isPublic(){return this.router.url==='/'||/^\/(sitio|login|restablecer|recuperar|carga-radiografia)/.test(this.router.url);}
+  isPublic(){return this.router.url==='/'||/^\/(login|restablecer|recuperar|carga-radiografia)/.test(this.router.url);}
   constructor(){this.router.events.subscribe(e=>{if(e instanceof NavigationEnd&&!this.isPublic()&&!this.api.session())this.initialize();});}
   switchCompany(id:string){sessionStorage.setItem('clinica-company',String(id));window.location.reload();}
   roleLabel(){if(this.api.session()?.localAccess)return 'Acceso local';const roles=this.api.session()?.user.roles||[];if(roles.includes('Doctor'))return 'Odontólogo';if(roles.includes('Super Admin'))return 'Administrador';if(roles.includes('Receptionist'))return 'Recepcionista';return roles[0]||'Usuario';}

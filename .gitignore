@@ -7,3 +7,4 @@ backend/uploads/*
 *.log
 backend/test-results/
 backend/playwright-report/
+.local-backups/

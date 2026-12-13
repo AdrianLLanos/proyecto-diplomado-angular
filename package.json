@@ -17,7 +17,6 @@
         "test:report": "npm run test:report -w backend",
                     "check:db":  "npm run check:db -w backend",
                     "setup:env":  "node backend/scripts/setup-env.js",
-                    "worker":  "npm run worker -w backend",
                     "test:e2e":  "npm run test:e2e -w backend",
                     "db:migrate":  "node backend/scripts/migrate.js",
                     "db:migrate:status":  "node backend/scripts/migrate.js --status",

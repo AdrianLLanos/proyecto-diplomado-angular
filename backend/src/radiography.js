@@ -8,7 +8,7 @@ import {requirePermission,requireAdmin} from './auth.js';
 import {fail,validId} from './validation.js';
 import {get} from './repository.js';
 import {detectType} from './files.js';
-import {dateOnly} from './clinical.js';
+import {dateOnly} from './validation.js';
 import {radiographyStorage} from './storage.js';
 
 const admin=req=>req.user.bypass||req.user.roles.includes('Super Admin');

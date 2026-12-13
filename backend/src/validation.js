@@ -17,16 +17,16 @@ export function validate(fields,input,creating=true){
     if(f.type==='json'&&typeof value==='string'){try{value=JSON.parse(value);}catch{fail(`${f.label}: JSON inválido`);}}
     result[f.name]=value;
   }
-  if(result.hora_inicio&&result.hora_fin&&result.hora_inicio>=result.hora_fin)fail('La hora final debe ser posterior a la inicial');
-  if(result.duracion_media_cita!==undefined&&result.duracion_media_cita<=0)fail('La duración debe ser mayor a cero');
   return result;
 }
-const money=n=>Math.round((n+Number.EPSILON)*100)/100;
-export function invoiceTotals(items,iva=0,discount=0,paid=0){
-  if(!Array.isArray(items)||!items.length)fail('Agrega al menos un concepto a la factura');
-  if(![iva,discount,paid].every(v=>Number.isFinite(Number(v))&&Number(v)>=0)||iva>100||discount>100)fail('Impuestos, descuento o pago inválidos');
-  const lines=items.map(i=>{const cantidad=Number(i.cantidad),precio=Number(i.precio);if(!i.nombre_cuenta||!Number.isInteger(cantidad)||cantidad<=0||!Number.isFinite(precio)||precio<0)fail('Concepto, cantidad o precio inválidos');return {nombre_cuenta:String(i.nombre_cuenta),descripcion:i.descripcion||null,tipo_cuenta:'Debit',cantidad,precio,total:money(cantidad*precio)};});
-  const total=money(lines.reduce((s,i)=>s+i.total,0));const total_descuento=money(total*Number(discount)/100);const total_iva=money((total-total_descuento)*Number(iva)/100);const total_general=money(total+total_iva-total_descuento);
-  if(Number(paid)>total_general)fail('El pago no puede superar el total');
-  return {lines,total,total_iva,total_descuento,total_general,pagado:money(Number(paid)),saldo_pendiente:money(total_general-Number(paid))};
+export function validateDates(data){
+  for(const [name,value] of Object.entries(data)){
+    if(!name.startsWith('fecha')||!value)continue;
+    dateOnly(value);
+  }
+}
+export function dateOnly(value){
+  const text=String(value||'').slice(0,10),date=new Date(text+'T12:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(text)||Number.isNaN(+date)||date.toISOString().slice(0,10)!==text)fail('Fecha inválida');
+  return text;
 }

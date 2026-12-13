@@ -1,11 +1,7 @@
 import {pool} from '../src/db.js';
 
 const apply=process.argv.includes('--apply');
-const tables=[
-  'usuarios','detalles_medicos','departamentos_hospitalarios','antecedentes_pacientes',
-  'horarios_medicos','citas_pacientes','informes_laboratorio','recetas','facturas','pagos',
-  'solicitudes_radiografias','radiografias','archivos'
-];
+const tables=['usuarios','detalles_medicos','solicitudes_radiografias','radiografias','archivos'];
 
 async function counts(client){
   const result={};
@@ -33,10 +29,7 @@ try{
       await client.query(`TRUNCATE TABLE
         radiografias, accesos_radiografias, eventos_radiografias, notificaciones_radiografias,
         solicitudes_radiografias, pacientes_odontologos,
-        antecedentes_pacientes, horarios_medicos, citas_pacientes, informes_laboratorio, recetas,
-        detalles_facturas, facturas, pagos,
-        registros_campanas_sms, registros_campanas_correo, entregas_campanas,
-        campanas_sms, campanas_correo, mensajes_contacto, archivos,
+        archivos,
         restablecimientos_contrasena, sesiones_revocadas
         RESTART IDENTITY`);
       await client.query(`DELETE FROM detalles_medicos WHERE usuario_id IN (
@@ -55,7 +48,6 @@ try{
         SELECT 1 FROM roles_modelos rm JOIN roles r ON r.id=rm.rol_id
         WHERE rm.modelo_id=u.id AND rm.tipo_modelo='User' AND r.nombre='Super Admin'
       )`);
-      await client.query(`DELETE FROM departamentos_hospitalarios WHERE empresa_id=1`);
       await client.query('COMMIT');
     }catch(error){await client.query('ROLLBACK');throw error;}
     console.log('Reinicio terminado. Registros restantes:',await counts(client));

@@ -27,8 +27,8 @@ export function registerAdministration(app){
  });
  app.get('/api/settings',requirePermission('ajustes','read'),async(req,res)=>{const {rows}=await pool.query('SELECT clave,valor FROM configuraciones WHERE empresa_id=$1 ORDER BY clave',[req.companyId]);res.json(Object.fromEntries(rows.map(r=>[r.clave,r.valor])));});
  app.put('/api/settings',requirePermission('ajustes','update'),async(req,res)=>{
-  const keys=['company_name','company_email','company_address','company_phone','company_tax_number','company_logo','default_locale','timezone','date_format','financial_start','default_currency','default_payment_method'];
-  await transaction(async client=>{for(const [key,value]of Object.entries(req.body||{})){if(!keys.some(k=>key==='general.'+k)&&!['invoice.prefix','invoice.footer','invoice.due_date','default.currency','default.payment_method'].includes(key))fail('Ajuste no permitido');if(String(value).length>5000)fail('Valor demasiado largo');await client.query('INSERT INTO configuraciones(empresa_id,clave,valor) VALUES($1,$2,$3) ON CONFLICT(empresa_id,clave) DO UPDATE SET valor=EXCLUDED.valor',[req.companyId,key,String(value)]);}});res.json({ok:true});
+  const keys=['company_name','company_email','company_address','company_phone','company_logo','default_locale','timezone','date_format'];
+  await transaction(async client=>{for(const [key,value]of Object.entries(req.body||{})){if(!keys.some(k=>key==='general.'+k))fail('Ajuste no permitido');if(String(value).length>5000)fail('Valor demasiado largo');await client.query('INSERT INTO configuraciones(empresa_id,clave,valor) VALUES($1,$2,$3) ON CONFLICT(empresa_id,clave) DO UPDATE SET valor=EXCLUDED.valor',[req.companyId,key,String(value)]);}});res.json({ok:true});
  });
  app.get('/api/roles',requireAdmin,async(req,res)=>{
   const [roles,permissions]=await Promise.all([pool.query('SELECT r.*,ARRAY(SELECT permiso_id::text FROM permisos_roles WHERE rol_id=r.id) AS permisos FROM roles r ORDER BY r.id'),pool.query('SELECT * FROM permisos ORDER BY nombre')]);res.json({roles:roles.rows,permissions:permissions.rows});

@@ -1,5 +1,5 @@
 // Contrato público explícito; las rutas anteriores se conservan por compatibilidad.
-const resources={pacientes:'pacientes',odontologos:'medicos',cuentas:'usuarios',citas:'citas',horarios:'horarios',antecedentes:'antecedentes',recetas:'recetas',smtp:'smtp',ajustes:'ajustes',aplicacion:'aplicacion'};
+const resources={pacientes:'pacientes',odontologos:'medicos',cuentas:'usuarios',smtp:'smtp',ajustes:'ajustes',aplicacion:'aplicacion'};
 export function apiV1(req,res,next){
  if(!req.url.startsWith('/api/v1/'))return next();
  const match=req.url.match(/^\/api\/v1\/([^/?]+)(.*)$/);

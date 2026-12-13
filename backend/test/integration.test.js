@@ -8,18 +8,13 @@ test('instalación nueva y funciones completas sin usar Supabase',async t=>{
  const auth=r=>r.set('Authorization','Bearer '+token);
  let doctor,patient;
  await t.test('catálogo y CRUD clínico',async()=>{
-  const c=await auth(request(app).get('/api/catalog'));assert.equal(c.status,200);assert.equal(c.body.length,10);assert.equal(c.body.find(m=>m.key==='medicos').label,'Odontólogos');assert.equal(c.body.some(m=>['departamentos','facturas','informes'].includes(m.key)),false);
+  const c=await auth(request(app).get('/api/catalog'));assert.equal(c.status,200);assert.equal(c.body.length,6);assert.equal(c.body.find(m=>m.key==='medicos').label,'Odontólogos');assert.equal(c.body.some(m=>['departamentos','facturas','informes','citas','horarios','recetas','antecedentes'].includes(m.key)),false);
   const m=await auth(request(app).post('/api/records/medicos')).send({nombre:'Doctora Prueba',correo:'doctor@example.test',estado:'1'});assert.equal(m.status,201,JSON.stringify(m.body));doctor=m.body.id;
   const p=await auth(request(app).post('/api/records/pacientes')).send({nombre:'Paciente Prueba',correo:'paciente@example.test',estado:'1'});assert.equal(p.status,201,JSON.stringify(p.body));patient=p.body.id;
  });
- await t.test('horarios, citas y rechazo de superposiciones',async()=>{
-  const h=await auth(request(app).post('/api/records/horarios')).send({usuario_id:doctor,dia_semana:'Monday',hora_inicio:'09:00',hora_fin:'12:00',duracion_media_cita:30,tipo_turno:'Timestamp',estado:'1'});assert.equal(h.status,201,JSON.stringify(h.body));
-  const body={usuario_id:patient,medico_id:doctor,fecha_cita:'2030-01-07',hora_inicio:'09:00',hora_fin:'09:30'};
-  const c=await auth(request(app).post('/api/records/citas')).send(body);assert.equal(c.status,201,JSON.stringify(c.body));const duplicate=await auth(request(app).post('/api/records/citas')).send(body);assert.equal(duplicate.status,409);
- });
- await t.test('recetas y Excel',async()=>{
-  const recipe=await auth(request(app).post('/api/records/recetas')).send({usuario_id:patient,medico_id:doctor,fecha_receta:'2030-01-07',informacion_medicamentos:[{medicine_name:'Prueba',medicine_type:'Tableta',instruction:'Indicación de prueba',day:'1'}],informacion_diagnosticos:[{diagnosis:'Prueba',diagnosis_instruction:''}]});assert.equal(recipe.status,201,JSON.stringify(recipe.body));
+ await t.test('exportación de pacientes y panel sin agenda',async()=>{
   const excel=await auth(request(app).get('/api/export/pacientes'));assert.equal(excel.status,200);assert.match(excel.headers['content-type'],/spreadsheetml/);
+  const dashboard=await auth(request(app).get('/api/dashboard'));assert.equal(dashboard.status,200);assert.deepEqual(dashboard.body.metrics.map(m=>m.key),['pacientes','medicos']);assert.equal(dashboard.body.upcoming,undefined);
  });
  await t.test('perfil, empresas, ajustes y roles',async()=>{
   assert.equal((await auth(request(app).get('/api/profile'))).status,200);
@@ -29,10 +24,15 @@ test('instalación nueva y funciones completas sin usar Supabase',async t=>{
   const rejected=await request(app).get('/api/records/pacientes');assert.equal(rejected.status,401);
   const wrongCompany=await auth(request(app).get('/api/records/pacientes')).set('X-Company-ID','999');assert.equal(wrongCompany.status,403);
  });
- await t.test('sitio público, contacto y reserva',async()=>{
-  assert.equal((await request(app).get('/api/public/pages/home')).status,200);
-  const contact=await request(app).post('/api/public/contact').send({nombre:'Visitante',correo:'visitante@example.test',mensaje:'Consulta'});assert.equal(contact.status,201);
-  const booking=await request(app).post('/api/public/book').send({nombre:'Nuevo paciente',correo:'nuevo@example.test',telefono:'+59177777777',medico_id:doctor,fecha_cita:'2030-01-07',hora_inicio:'10:00'});assert.equal(booking.status,201,JSON.stringify(booking.body));
+ await t.test('módulos retirados no permiten consultas ni escrituras',async()=>{
+  for(const key of ['citas','horarios','antecedentes','recetas','facturas','informes']){
+   assert.equal((await auth(request(app).get('/api/records/'+key))).status,404,key);
+   assert.equal((await auth(request(app).post('/api/records/'+key)).send({})).status,404,key);
+   assert.equal((await auth(request(app).get('/api/v1/'+key))).status,404,key);
+  }
+  for(const path of ['/api/public/pages/home','/api/public/slots','/api/slots','/api/campaigns/correo/1'])assert.equal((await auth(request(app).get(path))).status,404,path);
+  for(const path of ['/api/public/contact','/api/public/book'])assert.equal((await auth(request(app).post(path)).send({})).status,404,path);
+  assert.equal((await request(app).post('/api/forgot-password').send({correo:'unknown@example.test'})).status,200);
  });
  await t.test('administrador activo y restricciones de pacientes',async()=>{
   assert.equal((await auth(request(app).put('/api/records/usuarios/'+f.id)).send({estado:'0'})).status,409);

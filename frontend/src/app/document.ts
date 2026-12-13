@@ -7,10 +7,7 @@ import {Api,Module,Row,errorText} from './api';
  <header><h1>{{settings()['general.company_name']||'Clínica Dental'}}</h1><p>{{settings()['general.company_address']}} · {{settings()['general.company_phone']}}</p><p>{{settings()['general.company_email']}}</p></header>
  <h2>{{data.module.label}} · #{{data.row.id}}</h2>
  @if(error()){<p class="error-banner">{{error()}}</p>}
- <dl class="detail-list">@for(f of data.module.fields;track f.name){@if(!f.secret&&!['informacion_medicamentos','informacion_diagnosticos','informe','foto','archivo'].includes(f.name)){<div><dt>{{f.label}}</dt><dd>{{value(f.name)}}</dd></div>}}</dl>
- @if(data.module.key==='recetas'){<h3>Medicamentos</h3><table class="report-table"><tr><th>Medicamento</th><th>Presentación</th><th>Indicación</th><th>Días</th></tr>@for(m of array(data.row['informacion_medicamentos']);track $index){<tr><td>{{m.medicine_name}}</td><td>{{m.medicine_type}}</td><td>{{m.instruction}}</td><td>{{m.day}}</td></tr>}</table><h3>Diagnósticos</h3>@for(d of array(data.row['informacion_diagnosticos']);track $index){<p><strong>{{d.diagnosis}}</strong> · {{d.diagnosis_instruction}}</p>}}
- @if(data.row['informe']){<h3>Informe</h3><div [innerHTML]="data.row['informe']"></div>}
- @if(data.row['items']){<h3>Conceptos</h3><table class="report-table"><tr><th>Concepto</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr>@for(i of data.row['items'];track i.id){<tr><td>{{i.nombre_cuenta}}<small>{{i.descripcion}}</small></td><td>{{i.cantidad}}</td><td>{{i.precio|number:'1.2-2'}}</td><td>{{i.total|number:'1.2-2'}}</td></tr>}</table><p class="invoice-total">Total: {{data.row['total_general']|number:'1.2-2'}} · Saldo: {{data.row['saldo_pendiente']|number:'1.2-2'}}</p><p>{{settings()['invoice.footer']}}</p>}
+ <dl class="detail-list">@for(f of data.module.fields;track f.name){@if(!f.secret&&!['foto','archivo'].includes(f.name)){<div><dt>{{f.label}}</dt><dd>{{value(f.name)}}</dd></div>}}</dl>
  @for(url of attachments();track url){<button mat-stroked-button class="no-print" (click)="open(url)"><mat-icon>attach_file</mat-icon>Ver adjunto</button>}
  </article></mat-dialog-content><mat-dialog-actions align="end"><button mat-button mat-dialog-close>Cerrar</button><button mat-flat-button (click)="print()"><mat-icon>print</mat-icon>Imprimir / guardar PDF</button></mat-dialog-actions>`})
 export class DocumentView {
