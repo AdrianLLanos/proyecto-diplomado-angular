@@ -1,7 +1,7 @@
 import {pool} from '../src/db.js';
 
 const apply=process.argv.includes('--apply');
-const tables=['usuarios','detalles_medicos','solicitudes_radiografias','radiografias','archivos'];
+const tables=['usuarios','detalles_medicos','fichas_odontologicas','solicitudes_radiografias','radiografias','archivos'];
 
 async function counts(client){
   const result={};
@@ -28,7 +28,7 @@ try{
     try{
       await client.query(`TRUNCATE TABLE
         radiografias, accesos_radiografias, eventos_radiografias, notificaciones_radiografias,
-        solicitudes_radiografias, pacientes_odontologos,
+        solicitudes_radiografias, fichas_odontologicas, pacientes_odontologos,
         archivos,
         restablecimientos_contrasena, sesiones_revocadas
         RESTART IDENTITY`);

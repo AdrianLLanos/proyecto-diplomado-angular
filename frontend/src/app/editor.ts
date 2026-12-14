@@ -5,10 +5,13 @@ import {MAT_DIALOG_DATA,MatDialogRef} from '@angular/material/dialog';
 import {Api,Module,Row,Field,errorText} from './api';
 import {MATERIAL} from './material';
 import {FileInput} from './file-input';
-@Component({standalone:true,imports:[CommonModule,FormsModule,FileInput,...MATERIAL],template:`
+import {MatCheckboxModule} from '@angular/material/checkbox';
+import {DentalFields,emptyDentalRecord,hasDentalData} from './dental-fields';
+@Component({standalone:true,imports:[CommonModule,FormsModule,FileInput,MatCheckboxModule,DentalFields,...MATERIAL],template:`
   <h2 mat-dialog-title>{{original.id?'Editar':'Nuevo registro'}} · {{module.label}}</h2>
   <form #form="ngForm" (ngSubmit)="save(form)"><mat-dialog-content>
     @if(error()){<p class="error-banner">{{error()}}</p>}
+    @if(module.key==='pacientes'){<h3>Datos personales</h3>}
     <div class="form-grid">@for(f of module.fields;track f.name){@if(!skip(f)){<div [class.full-width]="f.type==='textarea'||f.type==='json'">
       @if(f.reference){<div class="lookup-search"><input [attr.aria-label]="'Buscar '+f.label" [placeholder]="'Buscar '+f.label.toLowerCase()+'…'" (input)="searchLookup(f,$any($event.target).value)"></div>}
       @if(isFile(f)){<app-file-input [label]="f.label" [(value)]="model[f.name]" [multiple]="f.type==='json'" [publish]="module.key==='aplicacion'" [module]="module.key" [record]="original.id||''"/>}@else{<mat-form-field appearance="outline"><mat-label>{{f.label}}</mat-label>
@@ -17,9 +20,17 @@ import {FileInput} from './file-input';
         @else{<input matInput [name]="f.name" [(ngModel)]="model[f.name]" [type]="f.type" [required]="f.required&&!f.secret" [attr.maxlength]="f.maxLength||null" [step]="f.type==='number'?'any':null" [autocomplete]="f.secret?'new-password':'off'">}
         @if(f.secret){<mat-hint>{{original.id?'Deja vacío para conservar el valor actual':'Opcional para usuarios que no inician sesión'}}</mat-hint>}
       </mat-form-field>}</div>}}</div>
+    @if(canRegisterDental()){
+      <section class="dental-registration"><h3>Ficha odontológica</h3>
+        @if(original.id){<mat-checkbox name="registrar_ficha" [(ngModel)]="addDental">Registrar una nueva ficha en esta atención</mat-checkbox>}
+        @if(!original.id||addDental){<p>Registra los antecedentes y la exploración bucal de esta atención. La ficha se guardará con tu nombre y conservará el historial.</p><app-dental-fields [model]="dental"/>}
+      </section>
+    }
     </mat-dialog-content><mat-dialog-actions align="end"><button mat-button type="button" [disabled]="saving()" (click)="dialog.close()">Cancelar</button><button mat-flat-button type="submit" [disabled]="saving()">{{saving()?'Guardando…':'Guardar cambios'}}</button></mat-dialog-actions></form>
-`})
+`,styles:`.dental-registration{border-top:1px solid #dce7ec;margin-top:20px;padding-top:24px}.dental-registration>p{font-size:13px;margin:12px 0}.dental-registration>h3{font-size:19px;color:#235361}`})
 export class Editor {
+  dental=emptyDentalRecord();addDental=false;
+  canRegisterDental(){return this.module.key==='pacientes'&&!!this.api.session()?.user.roles.includes('Doctor')&&this.api.can('fichas','create');}
   isFile(f:Field){return ['foto','archivo','logotipo','icono_sitio'].includes(f.name);}
   specialJson(f:Field){return this.isFile(f);}
   skip(f:Field){return f.readOnly;}
@@ -28,5 +39,14 @@ export class Editor {
   searchLookup(f:Field,text:string){clearTimeout(this.timers[f.name]);this.timers[f.name]=setTimeout(()=>this.lookup(f,text),300);}
   lookup(f:Field,search:string){this.api.get<{rows:{id:string;label:string}[]}>('/lookups/'+f.reference,{search}).subscribe({next:d=>{const rows=d.rows.map(r=>({...r,id:String(r.id)}));const selected=this.model[f.name];if(selected&&!rows.some(r=>r.id===String(selected)))rows.unshift({id:String(selected),label:'Registro '+selected});this.lookups.update(v=>({...v,[f.name]:rows}));},error:e=>this.error.set(errorText(e))});}
   optionLabel(v:string){return ({'0':'Inactivo','1':'Activo',male:'Masculino',female:'Femenino'} as Record<string,string>)[v]||v;}
-  save(form:NgForm){if(form.invalid){form.control.markAllAsTouched();return;}this.saving.set(true);this.error.set('');const body={...this.model};const path='/records/'+this.module.key;const request=this.original.id?this.api.put(path+'/'+this.original.id,body):this.api.post(path,body);request.subscribe({next:()=>this.dialog.close(true),error:e=>{this.error.set(errorText(e));this.saving.set(false);}});}
+  save(form:NgForm){
+    if(form.invalid){form.control.markAllAsTouched();return;}
+    const registerDental=this.canRegisterDental()&&(!this.original.id||this.addDental);
+    if(registerDental&&this.addDental&&!hasDentalData(this.dental)){this.error.set('Completa al menos un dato para registrar la nueva ficha.');return;}
+    this.saving.set(true);this.error.set('');const body={...this.model};
+    if(registerDental&&hasDentalData(this.dental))body['ficha_odontologica']={...this.dental};
+    const path='/records/'+this.module.key;
+    const request=this.original.id?this.api.put(path+'/'+this.original.id,body):this.api.post(path,body);
+    request.subscribe({next:r=>this.dialog.close(r),error:e=>{this.error.set(errorText(e));this.saving.set(false);}});
+  }
 }

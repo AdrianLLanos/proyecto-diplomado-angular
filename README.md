@@ -35,7 +35,7 @@ Aplicación independiente del proyecto PHP. La interfaz usa Angular 21 y Angular
 2. Abre **SQL Editor**. Ejecuta, en este orden, los archivos:
    - `database/01-esquema.sql`: crea las tablas, índices y relaciones de la aplicación. Debe ejecutarse en una base vacía; no borra ni reemplaza tablas existentes.
    - `database/02-datos-iniciales.sql`: carga los datos iniciales de la instalación histórica. No copia pacientes ni datos de Laravel.
-   - `database/04-*.sql` hasta `database/11-*.sql`, en orden numérico: incorporan radiografías, almacenamiento y permisos, y retiran los módulos fuera del alcance. No omitas la migración 11; los SQL antiguos se conservan para respetar su historial y checksum.
+   - `database/04-*.sql` hasta `database/12-*.sql`, en orden numérico: incorporan radiografías, almacenamiento, permisos y fichas odontológicas, y retiran los módulos fuera del alcance. No omitas las migraciones 11 y 12; los SQL antiguos se conservan para respetar su historial y checksum.
    - `database/03-administrador.sql`: cambia `TU_CORREO` y `TU_CONTRASENA` antes de ejecutarlo. Crea tu administrador con contraseña cifrada. El archivo rechaza los valores de ejemplo.
 3. Abre una terminal en esta carpeta:
 
@@ -69,11 +69,14 @@ El selector del encabezado cambia entre las empresas vinculadas al usuario. La A
 
 - Resumen e indicadores; consultas paginadas, búsqueda, exportación CSV y Excel.
 - Registro, consulta, modificación y baja de pacientes; perfiles de odontólogos y asignación de pacientes responsables.
+- Ficha odontológica sin odontograma en el registro de pacientes para el odontólogo: antecedentes personales y familiares, motivo de consulta, exploración bucal y pedido de radiografía. Cada atención se conserva con fecha y autor en `fichas_odontologicas`; una nueva ficha no sobrescribe las anteriores. El pedido crea una solicitud CERPAX vinculada mediante `solicitudes_radiografias.ficha_id`.
 - Solicitudes radiográficas, enlaces temporales y códigos QR para CERPAX, recepción y consulta de archivos, auditoría y notificaciones.
 - Configuración de la clínica, usuarios, roles, permisos, perfil y contraseñas.
 - Adjuntos PDF, PNG, JPEG y WebP, con límite de 50 MB. Los archivos clínicos se descargan mediante la API autenticada. Solo las imágenes publicadas expresamente se sirven sin sesión.
 
-En los documentos, **Imprimir / guardar PDF** utiliza la impresión del navegador. Citas, horarios, antecedentes, recetas, departamentos, laboratorio, contabilidad, campañas y contenido público quedan fuera del alcance actual.
+En los documentos, **Imprimir / guardar PDF** utiliza la impresión del navegador. Citas, horarios, recetas, departamentos, laboratorio, contabilidad, campañas y edición de contenido público quedan fuera del alcance actual. Los antecedentes forman parte de la ficha odontológica del paciente.
+
+La migración 12 incorpora las fichas sin modificar los registros existentes. El odontólogo puede crear fichas para sus pacientes asignados; el administrador puede consultar el historial. Recepción y los accesos externos CERPAX no tienen acceso a las fichas clínicas. La nueva atención también se puede registrar desde el botón **Ficha odontológica** de la lista de pacientes.
 
 La portada con imagen de `/sitio/home` se conserva como presentación estática de la clínica, con acceso al login. No consulta tablas de páginas públicas ni incorpora reservas o formularios de contacto.
 

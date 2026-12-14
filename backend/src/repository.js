@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import {actor} from './context.js';
 import {visibleField} from './administrative-access.js';
+import {validateDentalRecord,createDentalRecord} from './dental-records.js';
 
 const clean=row=>Object.fromEntries(Object.entries(row).filter(([k])=>!isSecret(k)&&!['token_recordatorio','eliminado_en'].includes(k)));
 export async function scope(m,companyId,alias='t'){
@@ -68,6 +69,9 @@ async function preserveAdministrator(client,id){
 export async function save(key,id,input,companyId){
   const m=moduleFor(key),all=await schema(),fields=await fieldsFor(m);
   if(Object.keys(input).some(name=>!visibleField(m,name)))fail('Recepción solo puede gestionar datos administrativos del paciente',403);
+  const viewer=actor()?.user;
+  const clinical=input.ficha_odontologica===undefined?null:validateDentalRecord(input.ficha_odontologica,viewer);
+  if(clinical&&key!=='pacientes')fail('La ficha debe registrarse desde el paciente');
   return transaction(async client=>{
     const creating=!id;
     const existing=id?await get(key,id,companyId,client):{};
@@ -88,8 +92,7 @@ export async function save(key,id,input,companyId){
     if(m.table==='usuarios'){
       await client.query("INSERT INTO usuarios_empresas (empresa_id,usuario_id,tipo_usuario) SELECT $1,$2,'User' WHERE NOT EXISTS(SELECT 1 FROM usuarios_empresas WHERE empresa_id=$1 AND usuario_id=$2 AND tipo_usuario='User')",[companyId,id]);
       if(m.role)await client.query("INSERT INTO roles_modelos (rol_id,tipo_modelo,modelo_id) SELECT id,'User',$1 FROM roles WHERE nombre=$2 ON CONFLICT DO NOTHING",[id,m.role]);
-      const viewer=actor()?.user;
-      if(creating&&key==='pacientes'&&viewer?.roles.includes('Doctor')&&!viewer.bypass&&!viewer.roles.includes('Super Admin'))await client.query('INSERT INTO pacientes_odontologos(empresa_id,paciente_id,odontologo_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[companyId,id,viewer.id]);
+      if(creating&&key==='pacientes'&&viewer?.roles.includes('Doctor')&&(clinical||(!viewer.bypass&&!viewer.roles.includes('Super Admin'))))await client.query('INSERT INTO pacientes_odontologos(empresa_id,paciente_id,odontologo_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[companyId,id,viewer.id]);
     }
     if(key==='medicos'){
       const detailFields=all.detalles_medicos.map(c=>c.column_name);
@@ -99,7 +102,8 @@ export async function save(key,id,input,companyId){
       else await insert(client,'detalles_medicos',{...detail,usuario_id:id,creado_en:new Date().toISOString()});
     }
     if(m.table==='empresas'&&actor()?.user){await client.query("INSERT INTO usuarios_empresas(empresa_id,usuario_id,tipo_usuario) VALUES($1,$2,'User') ON CONFLICT DO NOTHING",[id,actor().user.id]);}
-    return {id};
+    const record=clinical?await createDentalRecord(client,id,companyId,clinical,viewer):{};
+    return {id,...record};
   });
 }
 export async function remove(key,id,companyId){
