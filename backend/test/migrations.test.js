@@ -9,7 +9,7 @@ test('migraciones: instalación, repetición, checksum y rollback',async()=>{
  const options={log(){}};
  try {
   const migrations=await loadMigrations(new URL('../../database/',import.meta.url));
-  assert.equal(migrations.length,12);
+  assert.equal(migrations.length,14);
   const reductionIndex=migrations.findIndex(m=>m.name.startsWith('11-'));
   const beforeReduction=migrations.slice(0,reductionIndex),throughReduction=migrations.slice(0,reductionIndex+1);
   await migrate(pool,migrations,{...options,status:true});
@@ -35,7 +35,7 @@ test('migraciones: instalación, repetición, checksum y rollback',async()=>{
   const remaining=(await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).rows.map(r=>r.table_name);
   assert.deepEqual(remaining.filter(name=>removed.includes(name)),[]);
   assert.equal((await db.query("SELECT count(*)::int AS n FROM permisos WHERE nombre ~ '^(citas|horarios|recetas|antecedentes|campanas-correo|campanas-sms|paginas|contactos)\\.'")).rows[0].n,0);
-  assert.equal(await migrate(pool,migrations,options),2);
+  assert.equal(await migrate(pool,migrations,options),4);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM fichas_odontologicas')).rows[0].n,0);
   assert.equal((await db.query('SELECT ficha_id FROM solicitudes_radiografias WHERE id=900')).rows[0].ficha_id,null);
   const legacy=(await db.query('SELECT nombre,apellido_paterno,apellido_materno FROM usuarios WHERE id=900')).rows[0];
@@ -46,6 +46,6 @@ test('migraciones: instalación, repetición, checksum y rollback',async()=>{
   await assert.rejects(migrate(pool,[{...migrations[0],checksum:'alterado'}],options),/cambió/);
   await assert.rejects(migrate(pool,[{name:'04-fallo.sql',checksum:'test',sql:'CREATE TABLE temporal_prueba(id INT); SELECT * FROM no_existe;'}],options));
   assert.equal((await db.query("SELECT to_regclass('temporal_prueba') AS name")).rows[0].name,null);
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM migraciones_node')).rows[0].n,12);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM migraciones_node')).rows[0].n,14);
  } finally {await db.close();}
 });

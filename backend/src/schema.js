@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { pool } from './db.js';
 import { config } from './config.js';
 import {visibleField} from './administrative-access.js';
+import {actor} from './context.js';
 import { modules,internal,isSecret,humanize,references } from './catalog.js';
 const hints = JSON.parse(fs.readFileSync(new URL('./schema-hints.json',import.meta.url),'utf8'));
 let cached;
@@ -26,8 +27,8 @@ export async function fieldsFor(m) {
     const nameFields=['nombre','apellido_paterno','apellido_materno'];
     fields=[...nameFields.flatMap(name=>fields.filter(f=>f.name===name)),...fields.filter(f=>!nameFields.includes(f.name))];
   }
-  // Los pacientes son registros clínicos, no cuentas de acceso al panel.
-  if(m.key==='pacientes') fields=fields.filter(f=>!f.secret);
+  // Solo el administrador puede establecer las credenciales del paciente.
+  if(m.key==='pacientes'&&!actor()?.user?.roles.includes('Super Admin')) fields=fields.filter(f=>!f.secret);
   if(m.key==='medicos') fields.push(...all.detalles_medicos.filter(c=>!internal.has(c.column_name)&&c.column_name!=='usuario_id').map(convert));
   return fields.filter(f=>visibleField(m,f.name));
 }

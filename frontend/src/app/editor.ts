@@ -18,7 +18,7 @@ import {DentalFields,emptyDentalRecord,hasDentalData} from './dental-fields';
         @if(f.type==='boolean'){<mat-select [name]="f.name" [(ngModel)]="model[f.name]"><mat-option [value]="true">Sí</mat-option><mat-option [value]="false">No</mat-option></mat-select>}@else if(f.options||f.reference){<mat-select [name]="f.name" [(ngModel)]="model[f.name]" [required]="f.required"><mat-option [value]="null">Sin seleccionar</mat-option>@if(f.options){@for(option of f.options;track option){<mat-option [value]="option">{{optionLabel(option)}}</mat-option>}}@else{@for(option of lookups()[f.name]||[];track option.id){<mat-option [value]="option.id">{{option.label}}</mat-option>}}</mat-select>}
         @else if(f.type==='textarea'||f.type==='json'){<textarea matInput [name]="f.name" [(ngModel)]="model[f.name]" [required]="f.required" rows="4"></textarea>}
         @else{<input matInput [name]="f.name" [(ngModel)]="model[f.name]" [type]="f.type" [required]="f.required&&!f.secret" [attr.maxlength]="f.maxLength||null" [step]="f.type==='number'?'any':null" [autocomplete]="f.secret?'new-password':'off'">}
-        @if(f.secret){<mat-hint>{{original.id?'Deja vacío para conservar el valor actual':'Opcional para usuarios que no inician sesión'}}</mat-hint>}
+        @if(f.secret){<mat-hint>{{module.key==='pacientes'?'Acceso del paciente: mínimo 12 caracteres. Deja vacío para conservar su contraseña.':original.id?'Deja vacío para conservar el valor actual':'Opcional para usuarios que no inician sesión'}}</mat-hint>}
       </mat-form-field>}</div>}}</div>
     @if(canRegisterDental()){
       <section class="dental-registration"><h3>Ficha odontológica</h3>

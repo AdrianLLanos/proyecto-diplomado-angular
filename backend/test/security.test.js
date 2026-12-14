@@ -40,11 +40,11 @@ test('seguridad: contrato v1, cuentas, sesiones y pacientes',async t=>{
    await f.query("INSERT INTO permisos_modelos(permiso_id,tipo_modelo,modelo_id) SELECT id,'User',$1 FROM permisos WHERE nombre='usuarios.read'",[doctorId]);
    check('SEG-15','Permiso directo no habilita administrar cuentas',403,await auth('get','/api/records/usuarios',doctor));
   });
-  await t.test('paciente sin acceso incluso con contraseña o JWT anterior',async()=>{
-   const r=check('SEG-16','Paciente con contraseña válida',401,await request(app).post('/api/v1/login').send({correo:'security-patient@example.test',contrasena:'Testing-only-123!'}));assert.equal(r.body.token,undefined);
+  await t.test('paciente inicia sesión y conserva acceso personal',async()=>{
+   const r=check('SEG-16','Paciente con contraseña válida',200,await request(app).post('/api/v1/login').send({correo:'security-patient@example.test',contrasena:'Testing-only-123!'}));assert.ok(r.body.token);
    const user=(await f.query('SELECT version_sesion FROM usuarios WHERE id=$1',[patient])).rows[0];
    const old=jwt.sign({version:user.version_sesion},process.env.JWT_SECRET,{subject:String(patient),expiresIn:'8h'});
-   check('SEG-17','JWT anterior de un paciente',401,await auth('get','/api/v1/session',old));
+   check('SEG-17','Paciente consulta su sesión',200,await auth('get','/api/v1/session',old));
   });
   await t.test('expiración, cierre de sesión e invalidación',async()=>{
    const user=(await f.query('SELECT version_sesion FROM usuarios WHERE id=$1',[doctorId])).rows[0];

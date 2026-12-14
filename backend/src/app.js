@@ -11,6 +11,7 @@ import {registerFiles,registerPublicFiles} from './files.js';
 import {registerAdministration} from './administration.js';
 import {registerReports} from './reports.js';
 import {registerDentalRecords} from './dental-routes.js';
+import {registerAppointments} from './appointments.js';
 import {catalog} from './schema.js';
 import * as repo from './repository.js';
 import {pool} from './db.js';
@@ -43,6 +44,7 @@ export function createApp(){
   registerAdministration(app);
   registerRadiography(app);
   registerDentalRecords(app);
+  registerAppointments(app);
   registerReports(app);
   registerFiles(app);
   app.get('/api/session',(req,res)=>res.json({user:req.user,localAccess:!!req.localAccess,companyId:req.companyId}));

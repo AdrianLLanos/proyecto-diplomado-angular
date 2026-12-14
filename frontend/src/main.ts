@@ -10,6 +10,7 @@ import {authInterceptor} from './app/api';
 registerLocaleData(localeEs);
 const paginator=new MatPaginatorIntl();paginator.itemsPerPageLabel='Registros por página';paginator.nextPageLabel='Página siguiente';paginator.previousPageLabel='Página anterior';paginator.firstPageLabel='Primera página';paginator.lastPageLabel='Última página';paginator.getRangeLabel=(p,s,n)=>n===0?'0 registros':`${p*s+1} – ${Math.min((p+1)*s,n)} de ${n}`;
 bootstrapApplication(App,{providers:[provideHttpClient(withInterceptors([authInterceptor])),{provide:LOCALE_ID,useValue:'es'},{provide:MatPaginatorIntl,useValue:paginator},provideRouter([
+  {path:'citas',loadComponent:()=>import('./app/appointments').then(m=>m.Appointments)},
   {path:'radiografias',loadComponent:()=>import('./app/radiography').then(m=>m.Radiography)},
   {path:'carga-radiografia',loadComponent:()=>import('./app/external-radiography').then(m=>m.ExternalRadiography)},
   {path:'dashboard',loadComponent:()=>import('./app/dashboard').then(m=>m.Dashboard)},

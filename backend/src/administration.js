@@ -6,12 +6,19 @@ import {validId,fail} from './validation.js';
 import {update,insert,get} from './repository.js';
 import {modules} from './catalog.js';
 import {personNames,fullNameSql} from './person-names.js';
+import {patientOnly,patientPermission} from './patient-access.js';
 
 export function registerAdministration(app){
  app.get('/api/profile',async(req,res)=>{
+  if(patientOnly(req.user)&&!can(req.user,'perfil','read'))fail('No tienes permiso para consultar tu perfil',403);
   const {rows}=await pool.query(`SELECT u.id,u.nombre,u.apellido_paterno,u.apellido_materno,${fullNameSql('u')} AS nombre_completo,u.correo,u.telefono,u.direccion,u.foto,u.fecha_nacimiento,u.genero FROM usuarios u WHERE u.id=$1`,[req.user.id]);res.json(rows[0]);
  });
  app.put('/api/profile',async(req,res)=>{
+  if(patientOnly(req.user)){
+   if(!can(req.user,'perfil','update'))fail('No tienes permiso para modificar tu perfil',403);
+   const allowed=new Set(['id','nombre','apellido_paterno','apellido_materno','nombre_completo','correo','telefono','direccion','foto','fecha_nacimiento','genero']);
+   if(Object.keys(req.body||{}).some(key=>!allowed.has(key)))fail('Solo puedes modificar tus datos personales',403);
+  }
   const {nombre,correo,telefono,direccion,foto}=req.body||{};
   if(!String(nombre||'').trim()||!/^\S+@\S+\.\S+$/.test(correo||''))fail('Escribe tu nombre y un correo válido');
   await update(pool,'usuarios',req.user.id,{...personNames(req.body),correo:String(correo).toLowerCase(),telefono:telefono||null,direccion:direccion||null,foto:foto||null,actualizado_en:new Date().toISOString()});res.json({ok:true});
@@ -44,6 +51,10 @@ export function registerAdministration(app){
    if(role.nombre==='Super Admin')fail('El rol de administrador conserva todos los permisos');
    if(role.es_predeterminado!=='1'&&req.body.nombre)await update(client,'roles',id,{nombre:req.body.nombre});
    if(!Array.isArray(req.body.permisos))fail('Lista de permisos inválida');const ids=[...new Set(req.body.permisos.map(validId))];
+   if(role.nombre==='Patient'){
+    const permissions=(await client.query('SELECT nombre FROM permisos WHERE id=ANY($1::bigint[])',[ids])).rows;
+    if(permissions.some(p=>!patientPermission(p.nombre)))fail('El rol Paciente solo permite su perfil personal, sus citas y sus radiografías');
+   }
    await client.query('DELETE FROM permisos_roles WHERE rol_id=$1',[id]);for(const permission of ids)await client.query('INSERT INTO permisos_roles(rol_id,permiso_id) VALUES($1,$2)',[id,permission]);
   });res.json({ok:true});
  });

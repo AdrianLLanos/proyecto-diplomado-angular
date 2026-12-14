@@ -27,7 +27,8 @@ export class Api {
   delete(path:string){return this.http.delete(apiPath(path));}
   upload(file:File,publish=false){const body=new FormData();body.append('file',file);body.append('publico',String(publish));return this.http.post<{id:string;url:string;nombre:string;tipo:string}>('/api/v1/files',body);}
   blob(path:string,params:Record<string,string>={}){return this.http.get(apiPath(path),{params,responseType:'blob'});}
-  can(key:string,action='read'){const u=this.session()?.user;return !!u&&(!!u.bypass||u.roles.includes('Super Admin')||(key!=='usuarios'&&u.permissions?.includes(key+'.'+action)));}
+  isPatient(){const roles=this.session()?.user.roles;return !!roles?.length&&roles.every(role=>role==='Patient');}
+  can(key:string,action='read'){const u=this.session()?.user;const permission=key+'.'+action;return !!u&&(this.isPatient()?['perfil.read','perfil.update','radiografias.read','citas.read','citas.create','citas.update'].includes(permission)&&u.permissions.includes(permission):!!u.bypass||u.roles.includes('Super Admin')||(key!=='usuarios'&&u.permissions?.includes(permission)));}
   list(key:string,page=0,size=15,search=''){return this.get<List>('/records/'+key,{page,size,search});}
 }
 export const authInterceptor:HttpInterceptorFn=(req,next)=>{

@@ -37,7 +37,10 @@ test('instalación nueva y funciones completas sin usar Supabase',async t=>{
  await t.test('administrador activo y restricciones de pacientes',async()=>{
   assert.equal((await auth(request(app).put('/api/records/usuarios/'+f.id)).send({estado:'0'})).status,409);
   await auth(request(app).put('/api/records/pacientes/'+patient)).send({contrasena:'Patient-test-123!'});
-  const login=await request(app).post('/api/login').send({correo:'paciente@example.test',contrasena:'Patient-test-123!'});assert.equal(login.status,401);assert.equal(login.body.token,undefined);
+  const login=await request(app).post('/api/login').send({correo:'paciente@example.test',contrasena:'Patient-test-123!'});assert.equal(login.status,200);assert.ok(login.body.token);
+  const self=r=>r.set('Authorization','Bearer '+login.body.token);
+  assert.equal((await self(request(app).get('/api/profile'))).body.id,patient);
+  assert.equal((await self(request(app).delete('/api/records/pacientes/'+patient))).status,403);
   assert.equal((await auth(request(app).delete('/api/records/pacientes/'+patient))).status,200);
   assert.equal((await auth(request(app).get('/api/records/pacientes/'+patient))).status,404);
  });

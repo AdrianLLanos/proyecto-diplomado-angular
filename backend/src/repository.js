@@ -8,6 +8,7 @@ import {actor} from './context.js';
 import {visibleField} from './administrative-access.js';
 import {validateDentalRecord,createDentalRecord} from './dental-records.js';
 import {personNames,fullNameSql} from './person-names.js';
+import {patientOnly} from './patient-access.js';
 
 const clean=row=>Object.fromEntries(Object.entries(row).filter(([k])=>!isSecret(k)&&!['token_recordatorio','eliminado_en'].includes(k)));
 export async function scope(m,companyId,alias='t'){
@@ -25,7 +26,7 @@ export async function scope(m,companyId,alias='t'){
   if(m.role)clauses.push(`EXISTS(SELECT 1 FROM roles_modelos mr JOIN roles r ON r.id=mr.rol_id WHERE mr.modelo_id=${alias}.id AND mr.tipo_modelo='User' AND r.nombre=${bind(m.role)})`);
   const user=actor()?.user;
   if(user&&!user.bypass&&!user.roles.includes('Super Admin')){
-    if(user.roles.includes('Patient')){
+    if(patientOnly(user)){
       if(m.table==='usuarios'&&m.role!=='Doctor')clauses.push(`${alias}.id=${bind(user.id)}`);
       else if(cols.includes('paciente_id'))clauses.push(`${alias}.paciente_id=${bind(user.id)}`);
       else if(cols.includes('usuario_id'))clauses.push(`${alias}.usuario_id=${bind(user.id)}`);
@@ -78,6 +79,10 @@ export async function save(key,id,input,companyId){
   const m=moduleFor(key),all=await schema(),fields=await fieldsFor(m);
   if(Object.keys(input).some(name=>!visibleField(m,name)))fail('Recepción solo puede gestionar datos administrativos del paciente',403);
   const viewer=actor()?.user;
+  if(key==='pacientes'&&input.contrasena){
+    if(!viewer?.roles.includes('Super Admin'))fail('Solo el administrador puede establecer el acceso del paciente',403);
+    if(typeof input.contrasena!=='string'||input.contrasena.length<12)fail('La contraseña del paciente debe tener al menos 12 caracteres');
+  }
   const clinical=input.ficha_odontologica===undefined?null:validateDentalRecord(input.ficha_odontologica,viewer);
   if(clinical&&key!=='pacientes')fail('La ficha debe registrarse desde el paciente');
   return transaction(async client=>{
@@ -128,6 +133,7 @@ export async function remove(key,id,companyId){
   });
 }
 export async function dashboard(companyId){
+  if(patientOnly(actor()?.user))return {metrics:[]};
   const metrics=[['pacientes','Pacientes'],['medicos','Odontólogos']];
   const parts=[],params=[];
   for(const [key,label] of metrics){const m=moduleFor(key),s=await scope(m,companyId);const where=s.where.replace(/\$(\d+)/g,(_,n)=>'$'+(Number(n)+params.length));params.push(...s.params);parts.push(`SELECT '${key}' AS key,'${label}' AS label,count(*)::int AS value FROM ${q(m.table)} t WHERE ${where}`);}
