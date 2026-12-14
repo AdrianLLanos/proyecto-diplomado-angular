@@ -5,15 +5,16 @@ import {requireAdmin,requirePermission,userById,can} from './auth.js';
 import {validId,fail} from './validation.js';
 import {update,insert,get} from './repository.js';
 import {modules} from './catalog.js';
+import {personNames,fullNameSql} from './person-names.js';
 
 export function registerAdministration(app){
  app.get('/api/profile',async(req,res)=>{
-  const {rows}=await pool.query('SELECT id,nombre,correo,telefono,direccion,foto,fecha_nacimiento,genero FROM usuarios WHERE id=$1',[req.user.id]);res.json(rows[0]);
+  const {rows}=await pool.query(`SELECT u.id,u.nombre,u.apellido_paterno,u.apellido_materno,${fullNameSql('u')} AS nombre_completo,u.correo,u.telefono,u.direccion,u.foto,u.fecha_nacimiento,u.genero FROM usuarios u WHERE u.id=$1`,[req.user.id]);res.json(rows[0]);
  });
  app.put('/api/profile',async(req,res)=>{
   const {nombre,correo,telefono,direccion,foto}=req.body||{};
   if(!String(nombre||'').trim()||!/^\S+@\S+\.\S+$/.test(correo||''))fail('Escribe tu nombre y un correo válido');
-  await update(pool,'usuarios',req.user.id,{nombre,correo:String(correo).toLowerCase(),telefono:telefono||null,direccion:direccion||null,foto:foto||null,actualizado_en:new Date().toISOString()});res.json({ok:true});
+  await update(pool,'usuarios',req.user.id,{...personNames(req.body),correo:String(correo).toLowerCase(),telefono:telefono||null,direccion:direccion||null,foto:foto||null,actualizado_en:new Date().toISOString()});res.json({ok:true});
  });
  app.post('/api/profile/password',async(req,res)=>{
   const {actual,nueva}=req.body||{};if(typeof nueva!=='string'||nueva.length<12)fail('Usa una contraseña de al menos 12 caracteres');

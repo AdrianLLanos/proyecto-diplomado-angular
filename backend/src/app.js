@@ -51,7 +51,7 @@ export function createApp(){
   app.use('/api/lookups/:key',(req,res,next)=>requirePermission(req.params.key,'read')(req,res,next));
   app.get('/api/lookups/:key',async(req,res)=>{
     const data=await repo.list(req.params.key,req.companyId,{size:100,search:req.query.search||''});
-    res.json({rows:data.rows.map(r=>({id:r.id,label:r.nombre||r.nombre_campana||r.titulo||r.dominio||r.correo||`Registro ${r.id}`})),total:data.total});
+    res.json({rows:data.rows.map(r=>({id:r.id,label:r.nombre_completo||r.nombre||r.nombre_campana||r.titulo||r.dominio||r.correo||`Registro ${r.id}`})),total:data.total});
   });
   app.use('/api/records/:key',(req,res,next)=>requirePermission(req.params.key,({GET:'read',POST:'create',PUT:'update',DELETE:'delete'})[req.method]||'read')(req,res,next));
   app.get('/api/records/:key',async(req,res)=>res.json(await repo.list(req.params.key,req.companyId,req.query)));

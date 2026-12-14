@@ -21,7 +21,11 @@ export async function fieldsFor(m) {
     reference:references[c.column_name], secret:isSecret(c.column_name),
   });
   let fields=columns.filter(c=>!internal.has(c.column_name)).map(convert);
-  if(m.table==='usuarios') fields=fields.filter(f=>f.name!=='configuracion_regional');
+  if(m.table==='usuarios'){
+    fields=fields.filter(f=>f.name!=='configuracion_regional');
+    const nameFields=['nombre','apellido_paterno','apellido_materno'];
+    fields=[...nameFields.flatMap(name=>fields.filter(f=>f.name===name)),...fields.filter(f=>!nameFields.includes(f.name))];
+  }
   // Los pacientes son registros clínicos, no cuentas de acceso al panel.
   if(m.key==='pacientes') fields=fields.filter(f=>!f.secret);
   if(m.key==='medicos') fields.push(...all.detalles_medicos.filter(c=>!internal.has(c.column_name)&&c.column_name!=='usuario_id').map(convert));

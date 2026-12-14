@@ -8,7 +8,7 @@ import {MATERIAL} from './material';
 import {DentalFields,dentalGroups,emptyDentalRecord} from './dental-fields';
 
 @Component({standalone:true,imports:[CommonModule,FormsModule,DentalFields,...MATERIAL],template:`
-  <h2 mat-dialog-title>Ficha odontológica · {{data.patient.nombre}}</h2>
+  <h2 mat-dialog-title>Ficha odontológica · {{data.patient.nombre_completo||data.patient.nombre}}</h2>
   <mat-dialog-content>
     @if(error()){<p class="error-banner" role="alert">{{error()}}</p>}
     @if(message()){<p class="info-banner" role="status">{{message()}}</p>}

@@ -4,8 +4,9 @@ import {pool} from './db.js';
 import {config} from './config.js';
 import {fail} from './validation.js';
 import {requestContext} from './context.js';
+import {fullNameSql} from './person-names.js';
 export async function userById(id){
- const {rows}=await pool.query(`SELECT u.id,u.nombre,u.correo,u.estado,u.version_sesion,u.foto,
+ const {rows}=await pool.query(`SELECT u.id,u.nombre,${fullNameSql('u')} AS nombre_completo,u.correo,u.estado,u.version_sesion,u.foto,
  ARRAY(SELECT r.nombre FROM roles_modelos rm JOIN roles r ON r.id=rm.rol_id WHERE rm.modelo_id=u.id AND rm.tipo_modelo='User') AS roles,
  ARRAY(SELECT DISTINCT p.nombre FROM permisos p WHERE p.id IN (SELECT pr.permiso_id FROM permisos_roles pr JOIN roles_modelos rm ON rm.rol_id=pr.rol_id WHERE rm.modelo_id=u.id AND rm.tipo_modelo='User') OR p.id IN (SELECT pm.permiso_id FROM permisos_modelos pm WHERE pm.modelo_id=u.id AND pm.tipo_modelo='User')) AS permissions,
  ARRAY(SELECT empresa_id::text FROM usuarios_empresas WHERE usuario_id=u.id AND tipo_usuario='User') AS companies

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import {actor} from './context.js';
 import {visibleField} from './administrative-access.js';
 import {validateDentalRecord,createDentalRecord} from './dental-records.js';
+import {personNames,fullNameSql} from './person-names.js';
 
 const clean=row=>Object.fromEntries(Object.entries(row).filter(([k])=>!isSecret(k)&&!['token_recordatorio','eliminado_en'].includes(k)));
 export async function scope(m,companyId,alias='t'){
@@ -40,15 +41,22 @@ export async function list(key,companyId,{page=0,size=15,search=''}={}){
   page=Math.max(0,Number(page)||0);size=Math.min(100,Math.max(1,Number(size)||15));
   let filter=where;
   const searchable=all[m.table].filter(c=>/text|character/.test(c.data_type)&&!isSecret(c.column_name)&&visibleField(m,c.column_name));
-  if(search&&searchable.length){params.push('%'+String(search).slice(0,150)+'%');filter+=` AND (${searchable.map(c=>`t.${q(c.column_name)} ILIKE $${params.length}`).join(' OR ')})`;}
-  const columns=all[m.table].filter(c=>!isSecret(c.column_name)&&!['token_recordatorio','eliminado_en'].includes(c.column_name)&&visibleField(m,c.column_name)).map(c=>'t.'+q(c.column_name)).join(',');
+  if(search&&searchable.length){
+    params.push('%'+String(search).slice(0,150)+'%');
+    const expressions=searchable.map(c=>'t.'+q(c.column_name));
+    if(m.table==='usuarios'&&visibleField(m,'nombre_completo'))expressions.push(fullNameSql('t'));
+    filter+=` AND (${expressions.map(expression=>`${expression} ILIKE $${params.length}`).join(' OR ')})`;
+  }
+  let columns=all[m.table].filter(c=>!isSecret(c.column_name)&&!['token_recordatorio','eliminado_en'].includes(c.column_name)&&visibleField(m,c.column_name)).map(c=>'t.'+q(c.column_name)).join(',');
+  if(m.table==='usuarios'&&visibleField(m,'nombre_completo'))columns+=`,${fullNameSql('t')} AS nombre_completo`;
   // Count and rows share one trip to the remote database, including empty pages.
   const sql=`WITH matching AS (SELECT ${columns} FROM ${q(m.table)} t WHERE ${filter}) SELECT (SELECT count(*)::int FROM matching) AS total, COALESCE((SELECT json_agg(p) FROM (SELECT * FROM matching ORDER BY id DESC LIMIT $${params.length+1} OFFSET $${params.length+2}) p),'[]'::json) AS rows`;
   const {rows}=await pool.query(sql,[...params,size,page*size]);return rows[0];
 }
 export async function get(key,id,companyId,client=pool){
   const m=moduleFor(key),s=await scope(m,companyId);s.params.push(validId(id));
-  const {rows}=await client.query(`SELECT t.* FROM ${q(m.table)} t WHERE ${s.where} AND t.id=$${s.params.length}`,s.params);
+  const name=m.table==='usuarios'?`,${fullNameSql('t')} AS nombre_completo`:'';
+  const {rows}=await client.query(`SELECT t.*${name} FROM ${q(m.table)} t WHERE ${s.where} AND t.id=$${s.params.length}`,s.params);
   if(!rows[0])fail('Registro no encontrado',404);const row=clean(rows[0]);
   if(key==='medicos'){const d=await client.query('SELECT * FROM detalles_medicos WHERE usuario_id=$1',[id]);if(d.rows[0]){const {id:detailId,usuario_id,...detail}=d.rows[0];Object.assign(row,detail);}}
   return Object.fromEntries(Object.entries(row).filter(([name])=>visibleField(m,name)));
@@ -79,6 +87,7 @@ export async function save(key,id,input,companyId){
     validateDates({...existing,...data});
     await validateReferences(client,m,data,companyId);
     if(m.table==='usuarios'){
+      Object.assign(data,personNames(input));
       if(id&&data.estado==='0')await preserveAdministrator(client,id);
       if(data.contrasena)data.contrasena=await bcrypt.hash(data.contrasena,12);
       else if(!id)data.contrasena=await bcrypt.hash(crypto.randomBytes(40).toString('hex'),12);

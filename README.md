@@ -35,7 +35,7 @@ Aplicación independiente del proyecto PHP. La interfaz usa Angular 21 y Angular
 2. Abre **SQL Editor**. Ejecuta, en este orden, los archivos:
    - `database/01-esquema.sql`: crea las tablas, índices y relaciones de la aplicación. Debe ejecutarse en una base vacía; no borra ni reemplaza tablas existentes.
    - `database/02-datos-iniciales.sql`: carga los datos iniciales de la instalación histórica. No copia pacientes ni datos de Laravel.
-   - `database/04-*.sql` hasta `database/12-*.sql`, en orden numérico: incorporan radiografías, almacenamiento, permisos y fichas odontológicas, y retiran los módulos fuera del alcance. No omitas las migraciones 11 y 12; los SQL antiguos se conservan para respetar su historial y checksum.
+   - `database/04-*.sql` hasta `database/13-*.sql`, en orden numérico: incorporan radiografías, almacenamiento, permisos, fichas odontológicas y apellidos separados, y retiran los módulos fuera del alcance. Los SQL antiguos se conservan para respetar su historial y checksum.
    - `database/03-administrador.sql`: cambia `TU_CORREO` y `TU_CONTRASENA` antes de ejecutarlo. Crea tu administrador con contraseña cifrada. El archivo rechaza los valores de ejemplo.
 3. Abre una terminal en esta carpeta:
 
@@ -69,6 +69,7 @@ El selector del encabezado cambia entre las empresas vinculadas al usuario. La A
 
 - Resumen e indicadores; consultas paginadas, búsqueda, exportación CSV y Excel.
 - Registro, consulta, modificación y baja de pacientes; perfiles de odontólogos y asignación de pacientes responsables.
+- Nombre, apellido paterno y apellido materno en campos separados. Las listas, búsquedas, fichas y solicitudes muestran el nombre completo. La migración 13 conserva los nombres anteriores y deja los apellidos vacíos para completarlos manualmente, sin inferirlos de los datos históricos.
 - Ficha odontológica sin odontograma en el registro de pacientes para el odontólogo: antecedentes personales y familiares, motivo de consulta, exploración bucal y pedido de radiografía. Cada atención se conserva con fecha y autor en `fichas_odontologicas`; una nueva ficha no sobrescribe las anteriores. El pedido crea una solicitud CERPAX vinculada mediante `solicitudes_radiografias.ficha_id`.
 - Solicitudes radiográficas, enlaces temporales y códigos QR para CERPAX, recepción y consulta de archivos, auditoría y notificaciones.
 - Configuración de la clínica, usuarios, roles, permisos, perfil y contraseñas.

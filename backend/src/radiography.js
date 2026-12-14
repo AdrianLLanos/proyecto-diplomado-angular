@@ -9,6 +9,7 @@ import {fail,validId} from './validation.js';
 import {get} from './repository.js';
 import {detectType} from './files.js';
 import {dateOnly} from './validation.js';
+import {fullNameSql} from './person-names.js';
 import {radiographyStorage} from './storage.js';
 
 const admin=req=>req.user.bypass||req.user.roles.includes('Super Admin');
@@ -95,7 +96,7 @@ export function registerRadiography(app){
   const patient=req.query.paciente?validId(req.query.paciente):null;
   const state=req.query.estado||null;if(state&&!['Pendiente','Completada','Cancelada'].includes(state))fail('Estado inválido');
   const page=Math.max(0,parseInt(req.query.page)||0);
-  const {rows}=await pool.query(`SELECT s.*,p.nombre AS paciente,o.nombre AS odontologo,r.id AS archivo_id,r.nombre AS archivo_nombre,count(*) OVER()::int AS total FROM solicitudes_radiografias s JOIN usuarios p ON p.id=s.paciente_id JOIN usuarios o ON o.id=s.odontologo_id LEFT JOIN radiografias r ON r.solicitud_id=s.id WHERE s.empresa_id=$1 AND ($2::bigint IS NULL OR s.paciente_id=$2) AND ($3::text IS NULL OR s.estado=$3) AND ($4::boolean OR EXISTS(SELECT 1 FROM pacientes_odontologos po WHERE po.empresa_id=s.empresa_id AND po.paciente_id=s.paciente_id AND po.odontologo_id=$5)) ORDER BY s.id DESC LIMIT 25 OFFSET $6`,[req.companyId,patient,state,!!admin(req),req.user.id,page*25]);
+  const {rows}=await pool.query(`SELECT s.*,${fullNameSql('p')} AS paciente,${fullNameSql('o')} AS odontologo,r.id AS archivo_id,r.nombre AS archivo_nombre,count(*) OVER()::int AS total FROM solicitudes_radiografias s JOIN usuarios p ON p.id=s.paciente_id JOIN usuarios o ON o.id=s.odontologo_id LEFT JOIN radiografias r ON r.solicitud_id=s.id WHERE s.empresa_id=$1 AND ($2::bigint IS NULL OR s.paciente_id=$2) AND ($3::text IS NULL OR s.estado=$3) AND ($4::boolean OR EXISTS(SELECT 1 FROM pacientes_odontologos po WHERE po.empresa_id=s.empresa_id AND po.paciente_id=s.paciente_id AND po.odontologo_id=$5)) ORDER BY s.id DESC LIMIT 25 OFFSET $6`,[req.companyId,patient,state,!!admin(req),req.user.id,page*25]);
   res.json({rows,total:rows[0]?.total||0});
  });
  app.post('/api/radiographs',create,async(req,res)=>{
@@ -143,13 +144,13 @@ export function registerRadiography(app){
   const patient=req.query.paciente?validId(req.query.paciente):null;
   const from=req.query.desde?dateOnly(req.query.desde):'1900-01-01',to=req.query.hasta?dateOnly(req.query.hasta):'2999-12-31';if(from>to)fail('El inicio no puede ser posterior al final');
   const page=Math.max(0,parseInt(req.query.page)||0);
-  const {rows}=await pool.query("SELECT e.*,u.nombre AS usuario,p.nombre AS paciente FROM eventos_radiografias e LEFT JOIN usuarios u ON u.id=e.usuario_id JOIN usuarios p ON p.id=e.paciente_id WHERE e.empresa_id=$1 AND ($2::bigint IS NULL OR e.paciente_id=$2) AND e.creado_en >= $3::date AND e.creado_en < $4::date + interval '1 day' ORDER BY e.id DESC LIMIT 50 OFFSET $5",[req.companyId,patient,from,to,page*50]);res.json(rows);
+  const {rows}=await pool.query(`SELECT e.*,${fullNameSql('u')} AS usuario,${fullNameSql('p')} AS paciente FROM eventos_radiografias e LEFT JOIN usuarios u ON u.id=e.usuario_id JOIN usuarios p ON p.id=e.paciente_id WHERE e.empresa_id=$1 AND ($2::bigint IS NULL OR e.paciente_id=$2) AND e.creado_en >= $3::date AND e.creado_en < $4::date + interval '1 day' ORDER BY e.id DESC LIMIT 50 OFFSET $5`,[req.companyId,patient,from,to,page*50]);res.json(rows);
  });
  app.get('/api/radiography-notifications',read,async(req,res)=>{
-  const {rows}=await pool.query('SELECT n.*,s.tipo,p.nombre AS paciente FROM notificaciones_radiografias n JOIN solicitudes_radiografias s ON s.id=n.solicitud_id JOIN usuarios p ON p.id=s.paciente_id WHERE n.usuario_id=$1 AND s.empresa_id=$2 AND ($3::boolean OR EXISTS(SELECT 1 FROM pacientes_odontologos po WHERE po.empresa_id=s.empresa_id AND po.paciente_id=s.paciente_id AND po.odontologo_id=$1)) ORDER BY n.id DESC LIMIT 50',[req.user.id,req.companyId,!!admin(req)]);res.json(rows);
+  const {rows}=await pool.query(`SELECT n.*,s.tipo,${fullNameSql('p')} AS paciente FROM notificaciones_radiografias n JOIN solicitudes_radiografias s ON s.id=n.solicitud_id JOIN usuarios p ON p.id=s.paciente_id WHERE n.usuario_id=$1 AND s.empresa_id=$2 AND ($3::boolean OR EXISTS(SELECT 1 FROM pacientes_odontologos po WHERE po.empresa_id=s.empresa_id AND po.paciente_id=s.paciente_id AND po.odontologo_id=$1)) ORDER BY n.id DESC LIMIT 50`,[req.user.id,req.companyId,!!admin(req)]);res.json(rows);
  });
  app.post('/api/radiography-notifications/:id/read',read,async(req,res)=>{const result=await pool.query('UPDATE notificaciones_radiografias n SET leido_en=now() FROM solicitudes_radiografias s WHERE n.id=$1 AND n.usuario_id=$2 AND s.id=n.solicitud_id AND s.empresa_id=$3 RETURNING n.id',[validId(req.params.id),req.user.id,req.companyId]);if(!result.rowCount)fail('Notificación no encontrada',404);res.json({ok:true});});
- app.get('/api/patient-assignments',requirePermission('asignaciones','manage'),async(req,res)=>{const {rows}=await pool.query('SELECT a.*,p.nombre AS paciente,o.nombre AS odontologo FROM pacientes_odontologos a JOIN usuarios p ON p.id=a.paciente_id JOIN usuarios o ON o.id=a.odontologo_id WHERE a.empresa_id=$1 ORDER BY p.nombre LIMIT 500',[req.companyId]);res.json(rows);});
+ app.get('/api/patient-assignments',requirePermission('asignaciones','manage'),async(req,res)=>{const {rows}=await pool.query(`SELECT a.*,${fullNameSql('p')} AS paciente,${fullNameSql('o')} AS odontologo FROM pacientes_odontologos a JOIN usuarios p ON p.id=a.paciente_id JOIN usuarios o ON o.id=a.odontologo_id WHERE a.empresa_id=$1 ORDER BY ${fullNameSql('p')} LIMIT 500`,[req.companyId]);res.json(rows);});
  app.post('/api/patient-assignments',requirePermission('asignaciones','manage'),async(req,res)=>{
   const patient=validId(req.body.paciente_id),doctor=validId(req.body.odontologo_id);
   await transaction(async client=>{await get('pacientes',patient,req.companyId,client);await get('medicos',doctor,req.companyId,client);await client.query('INSERT INTO pacientes_odontologos(empresa_id,paciente_id,odontologo_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[req.companyId,patient,doctor]);await audit(client,{empresa_id:req.companyId,paciente_id:patient},req.user,`Paciente asignado al odontólogo #${doctor}`);});res.status(201).json({ok:true});

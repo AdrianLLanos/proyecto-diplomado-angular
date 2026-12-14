@@ -15,6 +15,8 @@ test('odontólogo registra ficha sin odontograma y conserva las atenciones',asyn
   await expect(dialog.getByRole('heading',{name:'Ficha odontológica',exact:true})).toBeVisible();
   await expect(dialog).not.toContainText(/odontograma/i);
   await dialog.getByLabel('Nombre',{exact:true}).fill('Paciente ficha sintética');await dialog.getByLabel('Correo electrónico',{exact:true}).fill('ficha-browser-patient@example.test');
+  await dialog.getByLabel('Apellido paterno',{exact:true}).fill('Pérez');await dialog.getByLabel('Apellido materno',{exact:true}).fill('Gómez');
+  await dialog.screenshot({path:'test-results/paciente-nombres-apellidos.png'});
   await dialog.getByLabel('Fecha de atención',{exact:true}).fill('2026-12-13');
   await dialog.getByLabel('Antecedentes personales',{exact:true}).fill('Antecedentes personales de prueba');
   await dialog.getByLabel('Antecedentes familiares',{exact:true}).fill('Antecedentes familiares de prueba');
@@ -24,8 +26,10 @@ test('odontólogo registra ficha sin odontograma y conserva las atenciones',asyn
   await dialog.screenshot({path:'test-results/registro-paciente-ficha.png'});
   await dialog.getByRole('button',{name:'Guardar cambios',exact:true}).click();await expect(dialog).toHaveCount(0);
   const row=page.locator('tr.mat-mdc-row').filter({hasText:'Paciente ficha sintética'});await expect(row).toBeVisible();
+  await expect(row).toContainText('Paciente ficha sintética Pérez Gómez');
   await row.getByRole('button',{name:'Ficha odontológica',exact:true}).click();
   const history=page.getByRole('dialog');await expect(history.locator('.clinical-record')).toHaveCount(1);
+  await expect(history.getByRole('heading',{level:2})).toContainText('Paciente ficha sintética Pérez Gómez');
   await expect(history).toContainText('Primera atención sintética');await expect(history).toContainText('Observación sintética de Encías');await expect(history).toContainText('Estudio radiográfico de prueba');
   await history.getByRole('button',{name:'Nueva ficha',exact:true}).click();await history.getByLabel('Fecha de atención',{exact:true}).fill('2026-12-14');await history.getByLabel('Motivo de consulta',{exact:true}).fill('Segunda atención sintética');
   await history.getByRole('button',{name:'Guardar ficha',exact:true}).click();await expect(history.locator('.clinical-record')).toHaveCount(2);
@@ -33,6 +37,9 @@ test('odontólogo registra ficha sin odontograma y conserva las atenciones',asyn
   await expect(history.locator('.clinical-record').first().locator('summary')).toContainText('14/12/2026');await expect(history.locator('.clinical-record').last().locator('summary')).toContainText('13/12/2026');
   await page.setViewportSize({width:390,height:844});await history.screenshot({path:'test-results/ficha-historial-movil.png'});
   await history.getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.setViewportSize({width:1280,height:720});await row.getByRole('button',{name:'Editar registro',exact:true}).click();
+  const edit=page.getByRole('dialog');await expect(edit.getByLabel('Apellido paterno',{exact:true})).toHaveValue('Pérez');await expect(edit.getByLabel('Apellido materno',{exact:true})).toHaveValue('Gómez');
+  await edit.getByLabel('Apellido materno',{exact:true}).fill('Control');await edit.getByRole('button',{name:'Guardar cambios',exact:true}).click();await expect(edit).toHaveCount(0);await expect(row).toContainText('Paciente ficha sintética Pérez Control');
   const patientResponse=await request.get('/api/v1/pacientes',{headers:{Authorization:'Bearer '+token}});const patient=(await patientResponse.json()).rows.find(p=>p.correo==='ficha-browser-patient@example.test');
   const saved=await request.get('/api/v1/pacientes/'+patient.id+'/fichas',{headers:{Authorization:'Bearer '+token}});expect((await saved.json()).rows).toHaveLength(2);
   const requests=await request.get('/api/v1/radiographs',{headers:{Authorization:'Bearer '+token}});expect((await requests.json()).rows.some(r=>r.tipo==='Estudio radiográfico de prueba'&&r.ficha_id)).toBeTruthy();
